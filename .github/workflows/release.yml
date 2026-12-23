@@ -1,0 +1,55 @@
+# Builds the dictionaries for every app, checks them and publishes them as a release.
+# Starts by hand only: Actions > Release > Run workflow.
+name: Release
+
+on:
+  workflow_dispatch:
+    inputs:
+      version:
+        description: "Version, a date such as 2026.12.31 (empty: today)"
+        type: string
+      publish:
+        description: "Publish the release (off: only build and check)"
+        type: boolean
+        default: true
+
+permissions:
+  contents: write
+
+env:
+  # Builds the Kindle files. To update it, change the version and the checksum together.
+  KINDLING_URL: https://github.com/open-greek/kindling/releases/download/v0.46.4/kindling-cli-linux
+  KINDLING_SHA256: 3970ad32a5b2291d021d8130a8b6c097ae6eba202533f878fd00c00d7203a77e
+
+jobs:
+  release:
+    runs-on: ubuntu-26.04
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-python@v7
+        with:
+          python-version: "3.13"
+
+      - name: Install what the Kobo and Kindle files need
+        run: |
+          pip install -r requirements.txt
+          curl -fsSL -o ~/kindling-cli "$KINDLING_URL"
+          echo "$KINDLING_SHA256  $HOME/kindling-cli" | sha256sum --check
+          chmod +x ~/kindling-cli
+
+      - name: Build and check the dictionaries
+        env:
+          VERSION: ${{ inputs.version }}
+        run: |
+          VERSION="${VERSION:-$(date -u +%Y.%m.%d)}"
+          echo "VERSION=$VERSION" >> "$GITHUB_ENV"
+          KINDLING=~/kindling-cli python export/build.py dist "$VERSION"
+
+      - name: Publish
+        if: inputs.publish
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: >
+          gh release create "$VERSION" dist/*.zip dist/*.mobi dist/*-index.json --target "$GITHUB_SHA" --latest
+          --title "言ノ果テ $VERSION" --notes-file .github/release-notes.md
