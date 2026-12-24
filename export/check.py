@@ -91,7 +91,7 @@ def check_yomitan(out, terms, kanji):
             name = f"{content}-{lang}.zip"
             wrong = []
             with zipfile.ZipFile(out / name) as z:
-                files = {n: json.loads(z.read(n)) for n in z.namelist()}
+                files = {n: json.loads(z.read(n)) for n in z.namelist() if n.endswith(".json")}
             if files["index.json"]["format"] != 3:
                 wrong.append("index.json is not of format 3")
             wrong += wrong_updates(out, name, files["index.json"])

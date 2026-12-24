@@ -51,6 +51,29 @@ KIND_CATEGORIES = {
     "culture": "expression", "place": "name", "work": "name", "person": "name", "idiom": "expression",
 }
 
+# The facts beside a kanji: level, strokes and, in the last row, the look-alikes. Yomitan leaves
+# no space between a label and its value, and makes the column so narrow that both break after any
+# character. They stay whole unless the pop-up is very narrow or its letters are very large.
+KANJI_STYLES = """\
+.kanji-glyph-data {
+    container-type: inline-size;
+}
+.kanji-info-table th {
+    white-space: nowrap;
+}
+.kanji-info-table td {
+    padding-left: 0.75em;
+}
+@container (min-width: 24em) {
+    .kanji-info-table td {
+        word-break: keep-all;
+    }
+    .kanji-info-table tr:last-child td {
+        white-space: nowrap;
+    }
+}
+"""
+
 
 def conjugation_rule(pos, word, reading):
     """Yomitan's code for how a row inflects, so that conjugated forms are found.
@@ -169,7 +192,7 @@ def kanji_rows(kanji, lang):
     return rows
 
 
-def write_dictionary(out, content, lang, revision, rows, tags):
+def write_dictionary(out, content, lang, revision, rows, tags, styles=""):
     name = f"{content}-{lang}"
     files = {"index.json": {
         "title": TITLE[content, lang], "revision": revision, "format": 3, "sequenced": True,
@@ -182,6 +205,8 @@ def write_dictionary(out, content, lang, revision, rows, tags):
     for start in range(0, len(rows), ROWS_PER_FILE):
         files[f"{stem}_{start // ROWS_PER_FILE + 1}.json"] = rows[start:start + ROWS_PER_FILE]
     files["tag_bank_1.json"] = tags
+    if styles:
+        files["styles.css"] = styles
 
     folder = out / name
     shutil.rmtree(folder, ignore_errors=True)
@@ -190,7 +215,8 @@ def write_dictionary(out, content, lang, revision, rows, tags):
     with zipfile.ZipFile(archive, "w", zipfile.ZIP_DEFLATED, compresslevel=9) as z:
         for file_name, data in files.items():
             path = folder / file_name
-            path.write_text(json.dumps(data, ensure_ascii=False, separators=(",", ":")), encoding="utf-8")
+            text = data if file_name.endswith(".css") else json.dumps(data, ensure_ascii=False, separators=(",", ":"))
+            path.write_text(text, encoding="utf-8")
             z.write(path, file_name)
     shutil.copyfile(folder / "index.json", out / f"{name}-index.json")
     print(f"{archive}: {len(rows):,} rows, {archive.stat().st_size / 1e6:.1f} MB")
@@ -207,7 +233,7 @@ def main():
         ]
         stat_tags = [[key, "misc", i, label, 0] for i, (key, label) in enumerate(KANJI_LABELS[lang].items())]
         write_dictionary(out, "terms", lang, revision, term_rows(terms, lang), kind_tags)
-        write_dictionary(out, "kanji", lang, revision, kanji_rows(kanji, lang), stat_tags)
+        write_dictionary(out, "kanji", lang, revision, kanji_rows(kanji, lang), stat_tags, KANJI_STYLES)
 
 
 if __name__ == "__main__":

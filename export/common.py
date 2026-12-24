@@ -33,7 +33,7 @@ KIND_LABELS = {
     },
 }
 KANJI_LABELS = {
-    "en": {"level": "Level", "strokes": "Strokes", "similar": "Easily confused with"},
+    "en": {"level": "Level", "strokes": "Strokes", "similar": "Similar"},
     "ja": {"level": "級", "strokes": "画数", "similar": "似た字"},
 }
 
