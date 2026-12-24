@@ -15,6 +15,7 @@ A word is in the file named after the first kana of its reading (`shi.jsonl`, `j
 | `reading` | in hiragana; left out when it is the same as the word |
 | `spellings` | other spellings with the same reading that share this entry |
 | `forms` | other forms with a different reading that share this entry, as `[{"word": "方がよい", "reading": "ほうがよい"}]`. A form that inflects in another way than the entry has a `pos` of its own: `{"word": "乗す", "reading": "のす", "pos": "godan-su"}` under 乗せる, and `"pos": ""` if it doesn't inflect |
+| `seldom` | those of the spellings and forms that usually stand for another word; looked up by them, this entry comes after the others: 先刻 is せんこく, and only now and then さっき |
 | `usual` | the commoner reading, when this entry is for a rarer one |
 | `kind` | `word`, `culture`, `place`, `work`, `person` or `idiom` |
 | `text` | the explanation, as `{"en": "…", "ja": "…"}`; more languages can be added as more keys |

@@ -146,8 +146,9 @@ def term_rows(terms, lang):
         tag = KIND_LABELS[lang].get(entry["kind"], ("",))[0]
         common = entry.get("common", 0)
         for i, ((word, reading), pos) in enumerate(entry_keys.items()):
-            # Common words sort first; the leading spelling wins over the others.
-            score = common - (1 if i else 0)
+            # Common words sort first; the leading spelling wins over the others, and
+            # a word seldom written this way comes after all that usually are.
+            score = common - (1 if i else 0) - (200 if word in entry.get("seldom", ()) else 0)
             rows.append([word, reading, tag, conjugation_rule(pos, word, reading), score, content, number, ""])
     return rows
 
