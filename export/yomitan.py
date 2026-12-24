@@ -51,12 +51,21 @@ KIND_CATEGORIES = {
     "culture": "expression", "place": "name", "work": "name", "person": "name", "idiom": "expression",
 }
 
-# The facts beside a kanji: level, strokes and, in the last row, the look-alikes. Yomitan leaves
-# no space between a label and its value, and makes the column so narrow that both break after any
-# character. They stay whole unless the pop-up is very narrow or its letters are very large.
+# Yomitan shows a kanji in three columns: explanation, readings, and facts (level, strokes and, in
+# the last row, the look-alikes). It makes the last two so narrow that they break after any
+# character, and leaves no space between a fact and its label. Here they stay whole where the
+# pop-up has room for them, measured in letters. The readings are never narrower than their
+# heading, which some readers hide. A word of the explanation that is too long for its line
+# breaks, or it would push the facts out of the pop-up.
 KANJI_STYLES = """\
 .kanji-glyph-data {
     container-type: inline-size;
+}
+.kanji-gloss-content {
+    overflow-wrap: anywhere;
+}
+.kanji-readings {
+    min-width: 4.6em;
 }
 .kanji-info-table th {
     white-space: nowrap;
@@ -69,6 +78,11 @@ KANJI_STYLES = """\
         word-break: keep-all;
     }
     .kanji-info-table tr:last-child td {
+        white-space: nowrap;
+    }
+}
+@container (min-width: 27em) {
+    .kanji-reading {
         white-space: nowrap;
     }
 }
