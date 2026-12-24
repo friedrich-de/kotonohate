@@ -88,9 +88,18 @@ def reading_of(word, reading):
 def headwords(entry):
     """Every way to write the entry, the leading one first, as (word, reading or "")."""
     reading = entry.get("reading", "")
-    pairs = [(w, reading) for w in [entry["word"], *entry.get("spellings", [])]]
+    # A word in kana has no reading of its own, yet it is the reading of its spellings in kanji: 事 under こと.
+    itself = "" if reading else as_hiragana(kana_of(entry["word"]) or "")
+    pairs = [(w, reading or (itself if kana_of(w) is None else "")) for w in [entry["word"], *entry.get("spellings", [])]]
     pairs += [(f["word"], f["reading"]) for f in entry.get("forms", [])]
     return [(word, reading_of(word, kana)) for word, kana in pairs]
+
+
+def conjugations(entry):
+    """How each of the headwords() inflects: the entry's `pos`, unless a form has one of its own."""
+    pos = entry.get("pos")
+    same_reading = 1 + len(entry.get("spellings", []))
+    return [pos] * same_reading + [form.get("pos", pos) or None for form in entry.get("forms", [])]
 
 
 def as_hiragana(text):

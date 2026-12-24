@@ -6,7 +6,7 @@ every entry goes into one table: text -> entries, the best match first.
 """
 from collections import defaultdict
 
-from common import headwords, without_marks
+from common import conjugations, headwords, without_marks
 from inflect import inflect
 
 SPELLING, READING, FORM = range(3)
@@ -32,8 +32,7 @@ def lookup_table(terms, kanji=(), forms=(), most=None, normalize=str):
                 found[text][number] = match
 
     for number, entry in enumerate(terms):
-        pos = entry.get("pos")
-        for word, reading in headwords(entry):
+        for (word, reading), pos in zip(headwords(entry), conjugations(entry)):
             for text, match in ((word, SPELLING), (reading, READING)):
                 if not text:
                     continue

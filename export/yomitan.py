@@ -17,9 +17,10 @@ from pathlib import Path
 from urllib.parse import quote
 
 from common import (
-    KANJI_LABELS, KIND_LABELS, LANGUAGES, NAME, as_hiragana, as_katakana, furigana_parts, headwords, kana_of,
-    load_entries, plain_furigana, reading_key,
+    KANJI_LABELS, KIND_LABELS, LANGUAGES, NAME, as_hiragana, as_katakana, conjugations, furigana_parts, headwords,
+    kana_of, load_entries, plain_furigana, reading_key,
 )
+from inflect import inflects
 
 ROWS_PER_FILE = 10_000
 REPOSITORY = "https://github.com/friedrich-de/kotonohate"
@@ -51,11 +52,19 @@ KIND_CATEGORIES = {
 }
 
 
-def conjugation_rule(pos):
-    """Yomitan's code for how a word inflects, so that conjugated forms are found."""
-    if pos and pos.startswith("godan"):
+def conjugation_rule(pos, word, reading):
+    """Yomitan's code for how a row inflects, so that conjugated forms are found.
+
+    Yomitan trusts the code: with a wrong one できた doesn't lead to できる, and with one on a
+    word that doesn't inflect, other words are taken for its forms.
+    """
+    if not inflects(word, pos) and not inflects(reading, pos):
+        return ""
+    if pos.startswith("godan"):
         return "v5"
-    return {"ichidan": "v1", "i-adjective": "adj-i", "suru": "vs", "kuru": "vk"}.get(pos, "")
+    if pos == "suru" and (reading or word).endswith("ずる"):
+        return "vz"  # 信じて comes from 信ずる
+    return {"ichidan": "v1", "i-adjective": "adj-i", "suru": "vs", "kuru": "vk"}[pos]
 
 
 def with_ruby(text):
@@ -74,19 +83,22 @@ def as_searched(text):
 
 
 def search_keys(entry):
-    """The rows of an entry as (word, reading): every spelling with its reading the way Yomitan's dictionaries write it.
+    """The rows of an entry as (word, reading) -> pos: every spelling with its reading the way Yomitan's dictionaries write it.
 
     Yomitan finds a row by its word or its reading. A reading that keeps the katakana of its
     word (ゴミぶくろ) is no longer found by a text in hiragana alone, so where no other row
     answers to it, the plain reading gets a row of its own.
     """
-    keys = list(dict.fromkeys((word, reading_key(word, reading)) for word, reading in headwords(entry)))
+    spellings = list(zip(headwords(entry), conjugations(entry)))
+    keys = {}
+    for (word, reading), pos in spellings:
+        keys.setdefault((word, reading_key(word, reading)), pos)
     found = {text for pair in keys for text in pair}
-    for word, reading in headwords(entry):
+    for (word, reading), pos in spellings:
         if reading and not as_searched(reading) & found:
             # In katakana if the word is: アイスクリーム・ソーダ is also looked up as アイスクリームソーダ.
             plain = kana_of(word) if kana_of(word) == as_katakana(reading) else reading
-            keys.append((plain, ""))
+            keys[plain, ""] = pos
             found.add(plain)
     return keys
 
@@ -132,12 +144,11 @@ def term_rows(terms, lang):
     for number, (entry, entry_keys) in enumerate(zip(terms, keys), 1):
         content = [term_content(entry, lang, known)]
         tag = KIND_LABELS[lang].get(entry["kind"], ("",))[0]
-        rule = conjugation_rule(entry.get("pos"))
         common = entry.get("common", 0)
-        for i, (word, reading) in enumerate(entry_keys):
+        for i, ((word, reading), pos) in enumerate(entry_keys.items()):
             # Common words sort first; the leading spelling wins over the others.
             score = common - (1 if i else 0)
-            rows.append([word, reading, tag, rule, score, content, number, ""])
+            rows.append([word, reading, tag, conjugation_rule(pos, word, reading), score, content, number, ""])
     return rows
 
 

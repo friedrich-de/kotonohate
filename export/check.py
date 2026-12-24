@@ -22,7 +22,15 @@ from common import FURIGANA, LANGUAGES, NAME_LATIN, as_hiragana, as_katakana, he
 # Conjugated forms that must lead to the word behind them.
 SAMPLE_FORMS = {
     "食べた": "食べる", "行った": "行く", "書いて": "書く", "読まない": "読む", "高かった": "高い", "来ます": "来る",
+    "できた": "できる", "拳を握った": "拳を握る", "乗した": "乗す",
 }
+# Yomitan undoes conjugation itself and needs the right code for it on each row: (word, reading) -> code.
+SAMPLE_RULES = {
+    ("できる", ""): "v1", ("出来る", "できる"): "v1", ("握る", "にぎる"): "v5", ("乗せる", "のせる"): "v1",
+    ("乗す", "のす"): "v5", ("信ずる", "しんずる"): "vz", ("為る", "する"): "vs", ("来る", "くる"): "vk",
+    ("高い", "たかい"): "adj-i", ("もう", ""): "",
+}
+KANJI = re.compile("[㐀-䶿一-鿿]")
 IN_BRACKETS = re.compile(r"<rp>.*?</rp>|<rt>.*?</rt>")
 KATAKANA = re.compile("[ァ-ヴヷ-ヺ][ァ-ヴヷ-ヺー]*")
 TAG = re.compile(r"<[^>]*>")
@@ -91,6 +99,9 @@ def check_yomitan(out, terms, kanji):
             rows = [row for n, bank in files.items() if n.startswith(("term_bank", "kanji_bank")) for row in bank]
             found = {}
             if content == "terms":
+                # Only a leading word may be without a reading in kana: an emoticon, or letters.
+                unread = {entry["word"] for entry in entries if "reading" not in entry}
+                rules = {}
                 for row in rows:
                     word, reading, tag, rule, _, content_, _, _ = row
                     if tag and tag not in tags:
@@ -100,6 +111,12 @@ def check_yomitan(out, terms, kanji):
                     problem = wrong_reading(word, reading)
                     if problem:
                         wrong.append(problem)
+                    if not reading and KANJI.search(word) and word not in unread:
+                        wrong.append(f"{word} has no reading")
+                    rules.setdefault((word, reading), set()).add(rule)
+                for key, rule in SAMPLE_RULES.items():
+                    if rules.get(key) != {rule}:
+                        wrong.append(f"{key[0]} has the code {sorted(rules.get(key, []))}, not {rule or 'none'}")
                 text_of = {}
                 under = {text: "".join(text_of.setdefault(id(c), plain_content(c)) for c in contents)
                          for text, contents in found.items()}

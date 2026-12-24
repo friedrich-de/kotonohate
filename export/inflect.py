@@ -140,13 +140,17 @@ ENDINGS = {
 RULES = {"ichidan": _ichidan, "suru": _suru, "kuru": _kuru, "i-adjective": _adjective}
 
 
+def inflects(word, pos):
+    """Whether a text ends the way its `pos` needs. Some spellings leave the ending out (乗る as 乗) or use the old one (祓ふ)."""
+    return bool(pos) and word.endswith(ENDINGS[pos])
+
+
 def inflect(word, pos):
     if word in FIXED:
         forms = Forms(FIXED[word], [], [])
     elif word == "する":
         forms = _suru(word)
-    elif not pos or not word.endswith(ENDINGS[pos]):
-        # Some spellings leave the ending out (乗る as 乗) or use the old one (祓ふ).
+    elif not inflects(word, pos):
         return Forms([], [], [])
     elif word in ARU or word.endswith(AFTER_PARTICLE):
         forms = _aru(word)
